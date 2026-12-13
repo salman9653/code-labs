@@ -1,9 +1,12 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { authPath, safeReturn } from '@/lib/auth-return';
+import { postSignInDestination } from '@/features/auth/access';
+import { matchesRecoverySession, recoverySessionCookie } from '@/features/auth/recovery-session';
 
 const publicAuthRoutes = ['/login', '/signup'];
-const privateRoutes = ['/dashboard', '/checkout', '/account'];
+const privateRoutes = ['/dashboard', '/checkout', '/account', '/mfa'];
+const recoveryRoutes = ['/forgot-password', '/reset-password', '/resend-confirmation'];
 const sessionCacheHeaders = ['cache-control', 'expires', 'pragma'];
 
 export async function proxy(request: NextRequest) {
@@ -25,7 +28,9 @@ export async function proxy(request: NextRequest) {
   const isPrivate = privateRoutes.some((path) => pathname === path || pathname.startsWith(path + '/'));
   const isPublicAuth = publicAuthRoutes.includes(pathname);
 
-  if (pathname === '/' || isPrivate || isPublicAuth) response.headers.set('Cache-Control', 'private, no-store');
+  if (pathname === '/' || isPrivate || isPublicAuth || recoveryRoutes.includes(pathname)) {
+    response.headers.set('Cache-Control', 'private, no-store');
+  }
 
   const isNavigation = request.method === 'GET' || request.method === 'HEAD';
   function redirectTo(path: string) {
@@ -38,14 +43,17 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
 
-  if (isPrivate && !accountId) return redirectTo(authPath('/login', pathname));
-  if (!isNavigation || !isPublicAuth || !accountId) return response;
   const next = safeReturn(request.nextUrl.searchParams.get('next'));
-  if (pathname === '/login') return redirectTo(next ?? '/dashboard');
+  if (isPrivate && !accountId) return redirectTo(authPath('/login', pathname === '/mfa' ? next : pathname));
+  if (isNavigation && (isPrivate || isPublicAuth) && matchesRecoverySession(
+    request.cookies.get(recoverySessionCookie)?.value, error ? undefined : data?.claims.session_id,
+  )) return redirectTo('/reset-password');
+  if (!isNavigation || !isPublicAuth || !accountId) return response;
+  if (pathname === '/login') return redirectTo(await postSignInDestination(supabase, next));
 
   // A Supabase session can be created before signup's profile form is complete.
   const { data: profile } = await supabase.from('profiles').select('id').eq('id', accountId).maybeSingle();
-  if (profile) return redirectTo(next ?? '/dashboard');
+  if (profile) return redirectTo(await postSignInDestination(supabase, next));
 
   return response;
 }

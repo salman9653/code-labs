@@ -18,7 +18,7 @@ Verify a sending domain in Resend and set `CODE_LABS_EMAIL_FROM` to an address o
 
 ## Bootstrap and run the pilot
 
-1. Create the dedicated operator's Code Labs account and set up an authenticator at `/account/security`. The database operator then grants access using the verified Auth UUID in the [bootstrap procedure](./auth-architecture.md#first-platform-administrator). Use the same login page as every other user, then open **Platform admin** and complete MFA.
+1. Create the dedicated operator's Code Labs account and set up an authenticator at `/account/security`. The database operator then grants access using the verified Auth UUID in the [bootstrap procedure](./auth-architecture.md#first-platform-administrator). On the next sign-in, complete verification at `/mfa` to open the platform dashboard.
 2. In the platform dashboard, set the test annual subscription price and the default course commission. A school can have a different commission, including zero. Clearing the override restores the default for new orders. Historical orders keep their snapshots.
 3. Enable test checkout only on the development or controlled pilot database using the database operator role.
 

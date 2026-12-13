@@ -2,7 +2,10 @@ import 'server-only';
 import { cache } from 'react';
 import { io } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { authPath } from '@/lib/auth-return';
+import { authPath, mfaPath } from '@/lib/auth-return';
+import { readWorkspaceAccess } from '@/features/auth/access';
+import { requiresMfa } from '@/features/auth/mfa-policy';
+import { hasRecoverySession } from '@/features/auth/recovery-session';
 import { createClient } from '@/lib/supabase/server';
 import { dashboardDestination, dashboardPaths, type ProviderLink } from './navigation';
 
@@ -29,13 +32,15 @@ export async function readData<T>(request: PromiseLike<{ data: unknown; error: u
 export const getWorkspace = cache(async () => {
   const identity = await requireIdentity();
   const { client, id } = identity;
-  const [profile, memberships, access] = await Promise.all([
+  if (await hasRecoverySession(identity.claims.session_id)) redirect('/reset-password');
+  const access = await readWorkspaceAccess(client);
+  if (requiresMfa(access)) redirect(mfaPath());
+  const [profile, memberships] = await Promise.all([
     readData<{ display_name: string; role: string; phone_number?: string } | null>(
       client.from('profiles').select('display_name,role,phone_number').eq('id', id).maybeSingle(), null),
     readData<Membership[]>(client.from('organization_memberships').select(
       'role,organization:organizations(id,slug,name,kind,status,timezone,logo_url,description)',
     ).eq('profile_id', id).is('revoked_at', null), []),
-    readData(client.rpc('workspace_account'), { platform_assigned: false, platform_access: false }),
   ]);
   return { ...identity, profile, memberships, access };
 });

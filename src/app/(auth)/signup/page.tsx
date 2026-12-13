@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
+import { io } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AuthPage } from '@/components/auth/auth-page';
 import { OnboardingForm } from '@/components/auth/onboarding-form';
-import { Button } from '@/components/ui/button';
+import { AuthForm, AuthSubmit } from '@/components/auth/auth-form';
 import styles from '@/components/auth/auth-page.module.css';
 import { createClient } from '@/lib/supabase/server';
 import { getSignupState } from '@/lib/supabase/signup-flow';
 import { authApi } from '@/features/auth/paths';
-import { safeReturn } from '@/lib/auth-return';
+import { authPath, returnCookie, safeReturn } from '@/lib/auth-return';
+import { getSignupPartner } from '@/features/auth/signup-partner';
 
 export const metadata: Metadata = { title: 'Sign up | Code Labs' };
 export const instant = false;
@@ -21,23 +24,23 @@ const profileErrors: Record<string, string> = {
 };
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ message?: string; next?: string }> }) {
+  await io();
   const client = await createClient();
   const { data: verified } = await client.auth.getClaims();
   const { message, next } = await searchParams;
-  const destination = safeReturn(next);
-  const partner = destination?.startsWith('/join/')
-    ? (await client.rpc('school_brand', { school_slug: destination.split('/')[2] })).data as { name: string; logo_url?: string } | null
-    : null;
   const accountId = verified?.claims.sub;
-  if (!accountId) return <AuthPage mode="signup" message={message} next={destination} partner={partner ?? undefined} />;
+  const destination = safeReturn(next) ?? (accountId ? safeReturn((await cookies()).get(returnCookie)?.value) : undefined);
+  if (destination === '/signup/school') redirect(authPath(destination, undefined, message));
+  const partner = await getSignupPartner(client, destination);
+  if (!accountId) return <AuthPage mode="signup" message={message} next={destination} partner={partner} />;
 
   const { data: profile, error } = await client.from('profiles').select('id').eq('id', accountId).maybeSingle();
-  if (profile) redirect(safeReturn(next) ?? '/dashboard');
+  if (profile) redirect(destination ?? '/dashboard');
   if (error) {
     return <AuthPage mode="signup" partner={partner ?? undefined} signupPanel={{
       title: 'Could not load your account.',
       description: 'Refresh the page to try again.',
-      content: <form method="post" action={authApi.logout}><Button type="submit" variant="outline">Log out</Button></form>,
+      content: null,
     }} />;
   }
   const signup = await getSignupState(client, verified.claims.session_id);
@@ -45,10 +48,10 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
     return <AuthPage mode="signup" partner={partner ?? undefined} signupPanel={{
       title: 'Finish signing up.',
       description: 'You are signed in. Continue to complete your profile.',
-      content: <div className="grid gap-3">
-        <form method="post" action={authApi.resumeSignup}><Button type="submit">Continue signup</Button></form>
-        <form method="post" action={authApi.logout}><Button type="submit" variant="outline">Log out</Button></form>
-      </div>,
+      content: <AuthForm action={authApi.resumeSignup}>
+        {destination && <input type="hidden" name="next" value={destination} />}
+        <AuthSubmit pendingLabel="Continuing…">Continue signup</AuthSubmit>
+      </AuthForm>,
     }} />;
   }
 
@@ -57,8 +60,9 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
     title: 'Tell us about yourself.',
     description: 'Set up your parent or guardian profile. Students join through an invitation from their guardian.',
     content: <>
-      {profileError && <p className={styles.error} role="alert">{profileError}</p>}
-      <OnboardingForm askForName={!signup.googleName} />
+      {profileError && <p id="profile-error" className={styles.error} role="alert">{profileError}</p>}
+      <OnboardingForm askForName={!signup.googleName} next={destination}
+        errorField={message === 'phone_required' || message === 'invalid_phone' ? 'phone' : message === 'profile_invalid' ? 'name' : undefined} />
     </>,
   }} />;
 }

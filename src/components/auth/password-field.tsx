@@ -4,7 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import styles from './auth-page.module.css';
 
-export function PasswordField({ isLogin }: { isLogin: boolean }) {
+export function PasswordField({ isLogin, errorId }: { isLogin: boolean; errorId?: string }) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
 
@@ -17,6 +17,8 @@ export function PasswordField({ isLogin }: { isLogin: boolean }) {
           name="password"
           type={visible ? 'text' : 'password'}
           autoComplete={isLogin ? 'current-password' : 'new-password'}
+          aria-describedby={errorId}
+          aria-invalid={errorId ? true : undefined}
           minLength={isLogin ? undefined : 8}
           required
         />

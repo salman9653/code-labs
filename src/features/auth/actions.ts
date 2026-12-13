@@ -5,14 +5,16 @@ import { normalizePhoneNumber } from '@/lib/phone-number';
 import { createClient } from '@/lib/supabase/server';
 import { authFlowCookieOptions, getSignupState, markSignupSession, signupSessionCookie } from '@/lib/supabase/signup-flow';
 import { authPath, returnCookie, safeReturn } from '@/lib/auth-return';
+import { postSignInDestination } from './access';
+import { recoverySessionCookie } from './recovery-session';
 
-function origin() {
+export function authOrigin() {
   const url = process.env.NEXT_PUBLIC_APP_URL;
   if (!url) throw new Error('NEXT_PUBLIC_APP_URL is not configured');
   return url.replace(/\/$/, '');
 }
 
-async function rememberReturn(next?: string) {
+export async function rememberReturn(next?: string) {
   const store = await cookies();
   if (next) store.set(returnCookie, next, { ...authFlowCookieOptions, maxAge: 60 * 60 });
   else store.delete(returnCookie);
@@ -27,7 +29,7 @@ export async function signUp(data: FormData) {
   await rememberReturn(next);
   const client = await createClient();
   const { data: result, error } = await client.auth.signUp({
-    email, password, options: { emailRedirectTo: `${origin()}/auth/callback` },
+    email, password, options: { emailRedirectTo: `${authOrigin()}/auth/callback` },
   });
   if (error) return authPath(page, next, 'signup_failed');
   if (!result.session) return authPath(page, next, 'no_session');
@@ -37,11 +39,13 @@ export async function signUp(data: FormData) {
   return authPath('/signup', next);
 }
 
-export async function resumeSignup() {
+export async function resumeSignup(form: FormData) {
   const client = await createClient();
   const { data: verified } = await client.auth.getClaims();
   if (!verified?.claims.sub || !(await markSignupSession(verified.claims.session_id))) return '/login';
-  return authPath('/signup', safeReturn((await cookies()).get(returnCookie)?.value));
+  const next = safeReturn(form.get('next')) ?? safeReturn((await cookies()).get(returnCookie)?.value);
+  await rememberReturn(next);
+  return authPath('/signup', next);
 }
 
 export async function login(data: FormData) {
@@ -51,7 +55,7 @@ export async function login(data: FormData) {
   if (error?.code === 'email_not_confirmed') return authPath('/login', next, 'email_unconfirmed');
   if (error) return authPath('/login', next, 'login_failed');
   await rememberReturn(next);
-  return next ?? '/dashboard';
+  return postSignInDestination(client, next);
 }
 
 export async function googleSignIn(form: FormData) {
@@ -59,7 +63,7 @@ export async function googleSignIn(form: FormData) {
   const next = safeReturn(form.get('next'));
   await rememberReturn(next);
   const client = await createClient();
-  const { data, error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${origin()}/auth/callback` } });
+  const { data, error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${authOrigin()}/auth/callback` } });
   if (error || !data.url) return authPath(next === '/signup/school' ? next : mode === 'signup' ? '/signup' : '/login', next, 'google_failed');
   return data.url;
 }
@@ -70,12 +74,13 @@ export async function signOut() {
   const store = await cookies();
   store.delete(signupSessionCookie);
   store.delete(returnCookie);
+  store.delete(recoverySessionCookie);
   return '/login';
 }
 
 export async function completeProfile(data: FormData) {
   const store = await cookies();
-  const next = safeReturn(store.get(returnCookie)?.value);
+  const next = safeReturn(data.get('next')) ?? safeReturn(store.get(returnCookie)?.value);
   const client = await createClient();
   const { data: verified, error } = await client.auth.getClaims();
   const id = verified?.claims?.sub;

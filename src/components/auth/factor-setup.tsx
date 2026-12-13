@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { FactorState } from '@/features/auth/mfa-actions';
 import { authApi } from '@/features/auth/paths';
+import { AuthForm, AuthSubmit } from './auth-form';
 
 async function enrollAuthenticator(_state: FactorState, form: FormData): Promise<FactorState> {
   try {
@@ -15,7 +16,9 @@ async function enrollAuthenticator(_state: FactorState, form: FormData): Promise
   return { error: 'Could not start authenticator setup.' };
 }
 
-export function FactorSetup({ next, factors, pendingFactorId }: { next: string; factors: { id: string; name: string }[]; pendingFactorId?: string }) {
+export function FactorSetup({ next, screen, factors, pendingFactorId }: {
+  next: string; screen: '/mfa' | '/account/security'; factors: { id: string; name: string }[]; pendingFactorId?: string;
+}) {
   const [state, enroll, pending] = useActionState<FactorState, FormData>(enrollAuthenticator, {});
   if (!factors.length && !pendingFactorId && !state.factor) return <form action={enroll} className="space-y-3">
     {state.error && <p role="alert">{state.error}</p>}
@@ -23,8 +26,9 @@ export function FactorSetup({ next, factors, pendingFactorId }: { next: string; 
   </form>;
   return <div className="grid gap-4">
     {state.error && <p role="alert">{state.error}</p>}
-    <form method="post" action={authApi.verifyAuthenticator} className="grid gap-4">
+    <AuthForm action={authApi.verifyAuthenticator} className="grid gap-4">
       <input type="hidden" name="next" value={next} />
+      <input type="hidden" name="screen" value={screen} />
       {state.factor ? <>
         {/* eslint-disable-next-line @next/next/no-img-element -- Supabase returns an ephemeral QR data URI. */}
         <img src={state.factor.image} width={180} height={180} alt="Scan with your authenticator app" />
@@ -42,8 +46,8 @@ export function FactorSetup({ next, factors, pendingFactorId }: { next: string; 
         <input name="code" inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{6}" maxLength={6}
           className="min-h-11 rounded-xl border border-input bg-background px-3" />
       </label>
-      <Button type="submit" className="justify-self-start">Verify code</Button>
-    </form>
+      <AuthSubmit pendingLabel="Verifying…" className="justify-self-start">Verify code</AuthSubmit>
+    </AuthForm>
     {!factors.length && pendingFactorId && !state.factor && <form action={enroll}>
       <input type="hidden" name="restart" value={pendingFactorId} />
       <Button type="submit" variant="outline" disabled={pending}>{pending ? 'Starting…' : 'Restart authenticator setup'}</Button>

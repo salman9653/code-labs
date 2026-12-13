@@ -5,7 +5,7 @@ import type { PhoneCountryOption } from '@/lib/phone-number';
 
 const controlClass = 'h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-foreground focus-visible:outline-2 focus-visible:outline-ring';
 
-export function PhoneField({ countries, required = true }: { countries: PhoneCountryOption[]; required?: boolean }) {
+export function PhoneField({ countries, required = true, errorId }: { countries: PhoneCountryOption[]; required?: boolean; errorId?: string }) {
   const helpId = useId();
   const [country, setCountry] = useState('IN');
   const [number, setNumber] = useState('');
@@ -35,7 +35,8 @@ export function PhoneField({ countries, required = true }: { countries: PhoneCou
           className={controlClass}
           required={required}
           maxLength={40}
-          aria-describedby={helpId}
+          aria-invalid={errorId ? true : undefined}
+          aria-describedby={errorId ? `${helpId} ${errorId}` : helpId}
           value={number}
           onChange={(event) => setNumber(event.target.value)}
         />

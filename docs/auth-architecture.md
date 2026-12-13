@@ -30,7 +30,11 @@ Staff authorization uses active organization memberships. A revoked membership s
 
 3. Verify the grant and the accompanying `platform_admin.bootstrapped` event in `private.audit_events`. The bootstrap accepts one initial grant. Application accounts and the service role cannot call it. User-facing platform data will require a live session that has completed MFA (`aal2`).
 
-The platform dashboard is at `/dashboard/platform` and authenticator setup and verification are at `/account/security`. Run `npm run test:db` to exercise the policies against PostgreSQL with synthetic Supabase Auth fixtures. This checks database authorization. Browser sign-in and MFA against the development project are separate checks.
+Platform admins sign in from `/login` and complete their authenticator challenge at `/mfa` before the dashboard renders. The server and database enforce the MFA requirement. Use `/account/security` to set up the first authenticator before the bootstrap grant. Run `npm run test:db` to exercise the policies against PostgreSQL with synthetic Supabase Auth fixtures. Browser sign-in and MFA against the development project are separate checks.
+
+### Confirmation and password recovery
+
+Login links to `/forgot-password`. Unconfirmed users can open `/resend-confirmation` from the confirmation message. Both use the existing Supabase Auth callback and email configuration. PKCE links should be opened in the browser that requested them. A successful password recovery exchange opens `/reset-password` for that recovery session. After saving the new password, the user signs in and completes any required MFA again.
 
 ## Database model
 

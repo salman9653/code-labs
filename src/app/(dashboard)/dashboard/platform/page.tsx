@@ -1,6 +1,4 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Button } from '@/components/ui/button';
 import { Choice, CommandForm, Field, Notices, Section, Status, TextField, priceText, type Messages } from '@/features/workspaces/forms';
 import { dashboardPaths } from '@/features/workspaces/navigation';
 import { getWorkspace, readData, type Billing, type Organization, type SupportCase } from '@/features/workspaces/server';
@@ -14,11 +12,7 @@ type PlatformData = { organizations: (Organization & { review?: Review })[]; aud
 
 export default async function PlatformDashboard({ searchParams }: { searchParams: Promise<Messages> }) {
   const [work, messages] = await Promise.all([getWorkspace(), searchParams]);
-  if (!work.access.platform_assigned) notFound();
-  if (!work.access.platform_access) return <Section title="Verify your platform sign-in">
-    <p>Complete two-step verification to manage Code Labs.</p>
-    <Button asChild><Link href="/account/security?next=/dashboard/platform">Verify with authenticator</Link></Button>
-  </Section>;
+  if (!work.access.platform_access) notFound();
   const { client } = work;
   const [data, billing, templates, support, rates] = await Promise.all([
     readData<PlatformData>(client.rpc('platform_reviews'), { organizations: [], audit: [] }),
