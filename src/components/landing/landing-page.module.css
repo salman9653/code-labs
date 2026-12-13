@@ -1,0 +1,252 @@
+.hero,
+.heroWithAside[data-tone] {
+  padding: clamp(1.35rem, 5vw, 4.25rem);
+  border: 1px solid var(--border);
+  border-radius: clamp(1.5rem, 4vw, 2.5rem);
+  background:
+    radial-gradient(ellipse at 88% 14%, color-mix(in srgb, var(--hero-color, #b5d890) 35%, transparent), transparent 60%),
+    var(--card);
+}
+
+.heroWithAside[data-tone='parents'] { --hero-color: #bca5ed; }
+.heroWithAside[data-tone='schools'] { --hero-color: #9ed3b2; }
+.audience {
+  width: fit-content;
+  padding: .35rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--card) 82%, var(--hero-color, #b5d890));
+  font-size: .875rem;
+  font-weight: 800;
+}
+
+.heroCopy h1, .intro h2 {
+  font-family: 'Fredoka Variable', 'Trebuchet MS', sans-serif;
+  font-weight: 540;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.heroCopy h1 { font-size: clamp(2.55rem, 5.6vw, 5.35rem); line-height: 1.01; max-width: 15ch; }
+.heroCopy h1 em { font-style: normal; color: #426031; }
+:global([data-theme='dark']) .heroCopy h1 em { color: #b9df9b; }
+.heroDescription { max-width: 49ch; color: var(--landing-muted); font-size: clamp(1.025rem, 1.5vw, 1.23rem); line-height: 1.55; }
+.heroPhoto {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(.35rem, 1.2vw, .8rem);
+  border: 1px solid var(--border);
+  border-radius: 2rem;
+  background: color-mix(in srgb, var(--card) 75%, #c0acde);
+  box-shadow: 0 1.5rem 3rem -2rem #35254870;
+}
+
+.heroPhoto::after {
+  position: absolute;
+  z-index: -1;
+  inset: 7% -2% -4% 9%;
+  content: "";
+  border-radius: 2rem;
+  background: color-mix(in srgb, var(--card) 50%, #baa5e0);
+  transform: rotate(3deg);
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 1.65rem;
+}
+
+.section { display: grid; gap: 1.45rem; min-width: 0; scroll-margin-top: 9rem; }
+.intro h2 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.05; scroll-margin-top: 9rem; }
+.intro p { color: var(--landing-muted); line-height: 1.55; }
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: .9rem;
+}
+
+.steps details {
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+
+.steps summary {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  min-width: 0;
+  padding: 1.2rem;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 1.25rem;
+  font-weight: 800;
+}
+
+.steps summary::-webkit-details-marker { display: none; }
+.steps summary:hover { background: var(--muted); }
+.steps p { padding: 0 1.2rem 1.2rem; color: var(--landing-muted); line-height: 1.5; }
+.stepToggle { width: 1.2rem; flex: 0 0 1.2rem; margin-inline-start: auto; }
+.steps [open] .stepToggle { transform: rotate(45deg); }
+.stepNumber {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2rem;
+  height: 2rem;
+  border-radius: .65rem;
+  background: #e1edcf;
+  color: #344925;
+  font-weight: 800;
+}
+
+.journey {
+  display: grid;
+  gap: .75rem;
+}
+
+.trackList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .3rem;
+  padding: .35rem;
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  background: var(--card);
+}
+
+.trackTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  min-height: 3rem;
+  padding: .4rem .2rem;
+  border-radius: .8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.trackTrigger:hover { background: var(--muted); }
+.trackTrigger[data-state='active'] { background: color-mix(in srgb, var(--card) 66%, var(--track-color)); }
+.trackPanel {
+  display: grid;
+  align-items: center;
+  gap: clamp(1rem, 4vw, 3rem);
+  background: color-mix(in srgb, var(--card) 80%, var(--track-color));
+  border-radius: 1.35rem;
+  padding: clamp(1.2rem, 4vw, 2.75rem);
+  border: 1px solid var(--border);
+}
+.trackPanel[hidden] { display: none; }
+
+.journey [data-track='junior'] { --track-color: #fcab80; }
+.journey [data-track='blocks'] { --track-color: #bba4ec; }
+.journey [data-track='coding'] { --track-color: #a9d686; }
+.trackCopy { display: grid; align-content: center; gap: .65rem; }
+.trackCopy h3 { font: 550 clamp(2rem, 4vw, 3.25rem) / 1.1 'Fredoka Variable', 'Trebuchet MS', sans-serif; }
+.trackCopy p { color: var(--landing-muted); line-height: 1.48; max-width: 52ch; }
+.trackClass { font-size: .9rem; font-weight: 800; }
+.trackCopy ul { display: flex; flex-wrap: wrap; gap: .4rem; }
+.trackCopy li { background: var(--card); border: 1px solid var(--border); border-radius: 99px; padding: .25rem .65rem; font-size: .85rem; font-weight: 750; }
+.projectBrowser { display: grid; gap: .35rem; min-width: 0; }
+.projectButtons button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: .85rem;
+  background: var(--card);
+  cursor: pointer;
+}
+.projectButtons button:hover:enabled { border-color: var(--ring); }
+.projectButtons button:disabled { opacity: .45; cursor: default; }
+.projectViewport {
+  --card-size: 6rem;
+  --card-peek: 2.45rem;
+  position: relative;
+  height: calc(var(--card-size) + 2 * var(--card-peek));
+  overflow: hidden auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--landing-muted) 48%, transparent) transparent;
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+.projectBrowser:has(.projectViewport:focus-visible) { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 1rem; }
+.projectList { display: grid; grid-auto-rows: var(--card-size); gap: .55rem; padding-block: var(--card-peek); }
+.project {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: .75rem;
+  padding: .7rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: 1.15rem;
+  background: var(--card);
+  scroll-snap-align: center;
+}
+.projectIcon { flex: 0 0 auto; width: 2.55rem; height: 2.55rem; padding: .6rem; border-radius: .85rem; background: var(--track-color); color: #231f25; }
+.project span { display: block; margin-top: .2rem; font-size: .8rem; line-height: 1.35; color: var(--landing-muted); }
+.project strong { display: block; font-size: 1rem; line-height: 1.2; }
+.guideArt {
+  display: block;
+  width: 100%;
+  height: clamp(8.5rem, 19vw, 14rem);
+  object-fit: contain;
+}
+.jumpLinks { display: grid; gap: .7rem; }
+.jumpLinks a,
+.audienceCard {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  justify-content: space-between;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1.1rem;
+  background: var(--card);
+  font-weight: 800;
+}
+.audienceCard { align-items: flex-start; }
+.jumpLinks a:hover, .audienceCard:hover { border-color: var(--ring); }
+
+@media (min-width: 59rem) {
+  .heroWithAside { grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr); }
+  .heroWithAside[data-tone] { grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); }
+}
+@media (min-width: 42rem) {
+  .trackPanel { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .heroCopy > * { animation: arrive .62s cubic-bezier(.2,.65,.3,1) both; }
+  .heroCopy > :nth-child(2) { animation-delay: .07s; }
+  .heroCopy > :nth-child(3) { animation-delay: .14s; }
+  .heroCopy > :nth-child(4) { animation-delay: .21s; }
+  .heroPhoto, .heroGuide { animation: arrive .74s .14s cubic-bezier(.2,.65,.3,1) both; }
+  .trackPanel[data-state='active'] .trackCopy,
+  .trackPanel[data-state='active'] .projectBrowser,
+  .steps [open] p { animation: arrive .3s ease-out both; }
+  .stepToggle { transition: transform .25s ease; }
+  .jumpLinks a, .audienceCard { transition: translate .2s ease, border-color .2s ease; }
+  .jumpLinks a:hover, .audienceCard:hover { translate: 0 -3px; }
+  @supports (animation-timeline: view()) {
+    .section {
+      animation: section-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry min(32%, 9rem);
+    }
+  }
+}
+@keyframes arrive {
+  from { opacity: .22; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes section-enter {
+  from { opacity: .82; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}

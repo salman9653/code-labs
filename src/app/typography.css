@@ -1,0 +1,31 @@
+/* Rounded display type keeps the voice playful; Nunito stays readable in UI and copy. */
+body {
+  font-family: 'Nunito Variable', 'Trebuchet MS', sans-serif;
+}
+
+.hero h1,
+.section h2,
+.track h3,
+.steps h3 {
+  font-family: 'Fredoka Variable', 'Trebuchet MS', sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.hero h1 em,
+.section h2 em {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.hero-copy > p,
+.section-heading > p,
+.family-card > p:not(.kicker) {
+  font-weight: 500;
+}
+
+.track p,
+.steps p {
+  font-size: 14px;
+  font-weight: 500;
+}

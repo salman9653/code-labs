@@ -1,0 +1,185 @@
+.page {
+  --invite-surface: #fffefa;
+  --invite-guide: #e6efd9;
+  --invite-border: #d7e0d0;
+  --invite-muted: #475c49;
+  --invite-accent: #315438;
+  --invite-accent-hover: #25432c;
+  --invite-on-accent: #fff;
+  --invite-icon-bg: #e3efdc;
+  min-height: 100svh;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:global([data-theme='dark']) .page {
+  --invite-surface: #1f2922;
+  --invite-guide: #253628;
+  --invite-border: #405543;
+  --invite-muted: #c2d4bd;
+  --invite-accent: #d8fa9a;
+  --invite-accent-hover: #e6ffba;
+  --invite-on-accent: #20251f;
+  --invite-icon-bg: #354d38;
+}
+
+.header,
+.layout {
+  width: min(68rem, calc(100% - 2.5rem));
+  margin-inline: auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.75rem;
+}
+
+.layout {
+  display: grid;
+  gap: 1rem;
+  padding-block: clamp(1rem, 4vw, 3.25rem) clamp(2rem, 6vw, 5rem);
+}
+
+.account,
+.guide {
+  min-width: 0;
+  border: 1px solid var(--invite-border);
+  border-radius: 1.5rem;
+  padding: clamp(1.25rem, 3.5vw, 2.75rem);
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--invite-surface);
+}
+
+.accountType {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  font-weight: 800;
+  font-size: .875rem;
+  color: var(--invite-muted);
+}
+
+.accountIcon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: .875rem;
+  background: var(--invite-icon-bg);
+  color: var(--invite-accent);
+}
+
+.accountIcon svg { width: 1.25rem; height: 1.25rem; }
+
+.title,
+.guideTitle {
+  font-family: 'Fredoka Variable', 'Trebuchet MS', sans-serif;
+  font-weight: 600;
+  line-height: 1.07;
+  letter-spacing: -.035em;
+}
+
+.title {
+  max-width: 13ch;
+  margin-block: 1.25rem .75rem;
+  font-size: clamp(2.35rem, 5.3vw, 3.75rem);
+}
+
+.description {
+  max-width: 36ch;
+  margin-block: 0 1rem;
+  color: var(--invite-muted);
+  line-height: 1.6;
+}
+
+.form {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.submit {
+  justify-content: space-between;
+  min-height: 3.25rem;
+  width: 100%;
+  padding-inline: 1rem;
+  border-radius: .875rem;
+  background: var(--invite-accent);
+  color: var(--invite-on-accent);
+  font-weight: 800;
+}
+
+.submit:hover { background: var(--invite-accent-hover); }
+
+.signIn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .5rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--invite-border);
+  color: var(--invite-muted);
+  font-size: .875rem;
+}
+
+.signIn a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--invite-accent);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.guide { background: var(--invite-guide); }
+.guideTitle { font-size: clamp(1.65rem, 3vw, 2.1rem); }
+.steps { display: grid; gap: 1.25rem; padding: 0; margin-block: 1.5rem; list-style: none; }
+.step { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .8rem; align-items: start; }
+.stepMarker {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--invite-border);
+  border-radius: 50%;
+  background: var(--invite-surface);
+  color: var(--invite-accent);
+  font-size: .875rem;
+  font-weight: 800;
+}
+
+.step[aria-current='step'] .stepMarker {
+  background: var(--invite-accent);
+  color: var(--invite-on-accent);
+}
+
+.stepTitle { font-weight: 800; }
+.stepDetails { margin-top: .15rem; color: var(--invite-muted); font-size: .875rem; line-height: 1.55; }
+.help {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  gap: .6rem;
+  align-items: start;
+  padding-top: 1rem;
+  border-top: 1px solid var(--invite-border);
+  color: var(--invite-muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.help svg { width: 1.125rem; height: 1.125rem; margin-top: .1rem; }
+
+@media (min-width: 48rem) {
+  .layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.25rem; }
+  .account { grid-column: 2; grid-row: 1; }
+  .guide { grid-column: 1; grid-row: 1; }
+}
