@@ -10,7 +10,7 @@ Keep the following values in your local or deployment environment.
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | User sessions and the data API |
 | `NEXT_PUBLIC_APP_URL` | Canonical origin for sign-in callbacks and share links |
-| `SUPABASE_SECRET_KEY` | Server-side mailbox challenge writes and legacy staff invitations |
+| `SUPABASE_SECRET_KEY` | Server-side mailbox challenge writes |
 | `RESEND_API_KEY` and `CODE_LABS_EMAIL_FROM` | Resend credentials and a verified sender for mailbox verification |
 | `CODE_LABS_MAILBOX_SECRET` | An independent random secret of at least 32 characters for hashing mailbox codes |
 
@@ -27,7 +27,7 @@ Verify a sending domain in Resend and set `CODE_LABS_EMAIL_FROM` to an address o
    ```
 
 4. From **For schools**, create a workspace. Its founder is the first school admin. Submit the school for review and approve it as the platform administrator. The school admin can then share the school signup URL, add a roster, and complete the test subscription to publish classes.
-5. Invite a teacher and verify the invited email. Add courses, batches, teachers, and sessions. A guardian can verify the roster mailbox, connect a learner, and buy a seat through test checkout. From the family dashboard, they can invite a learner they already manage to activate a student login.
+5. In **Teachers and staff**, create a teacher invitation and share its `/invite/[id]` link. The recipient signs in and verifies the invited email to accept the role. Add courses, batches, teachers, and sessions. A guardian can verify the roster mailbox, connect a learner, and buy a seat through test checkout. From the family dashboard, they can invite a learner they already manage to activate a student login.
 
 The simulator records test orders and creates an enrollment or annual term. It collects zero money. Existing booked classes remain accessible after a school subscription expires. Cancellation and reschedule notices appear in the family dashboard. Live payments, refunds, settlements, and the Jr Blocks, Blocks, and Coding workspaces are later milestones.
 

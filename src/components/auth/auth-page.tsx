@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ThemeSelector } from '@/app/theme-selector';
 import { Button } from '@/components/ui/button';
-import { googleSignIn, login, signUp } from '@/features/auth/actions';
+import { authApi } from '@/features/auth/paths';
 import { authPath } from '@/lib/auth-return';
 import { PasswordField } from './password-field';
 import styles from './auth-page.module.css';
@@ -51,7 +51,7 @@ export function AuthPage({ mode, message, signupPanel, next, school, partner }: 
           <p className={styles.lead}>{signupPanel?.description ?? (isLogin ? 'Access your classes or staff workspace.' : school ? 'Set up your school profile, then submit it for Code Labs review.' : 'Find classes and manage your learning in one place.')}</p>
           {signupPanel ? signupPanel.content : <>
           {message && <p className={styles.error} role="alert">{Object.hasOwn(errors, message) ? errors[message] : 'Could not complete the request. Please try again.'}</p>}
-          <form className={styles.form} action={isLogin ? login : signUp}>
+          <form className={styles.form} method="post" action={isLogin ? authApi.login : authApi.signup}>
             {next && <input type="hidden" name="next" value={next} />}
             <fieldset className={styles.fields}>
               <label htmlFor="email">Email address<input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></label>
@@ -60,7 +60,11 @@ export function AuthPage({ mode, message, signupPanel, next, school, partner }: 
             </fieldset>
           </form>
           <div className={styles.divider}><span>or continue with</span></div>
-          <form action={googleSignIn.bind(null, mode)}>{next && <input type="hidden" name="next" value={next} />}<Button className={styles.google} type="submit" variant="outline"><span aria-hidden="true" className={styles.googleIcon}>G</span> Continue with Google</Button></form>
+          <form method="post" action={authApi.google}>
+            <input type="hidden" name="mode" value={mode} />
+            {next && <input type="hidden" name="next" value={next} />}
+            <Button className={styles.google} type="submit" variant="outline"><span aria-hidden="true" className={styles.googleIcon}>G</span> Continue with Google</Button>
+          </form>
           <p className={styles.switch}>{isLogin ? 'New to Code Labs?' : 'Already have an account?'} <Link href={isLogin && next === '/signup/school' ? '/signup/school' : authPath(isLogin ? '/signup' : '/login', next)}>{isLogin ? 'Create an account' : 'Log in'} <span aria-hidden="true">↗</span></Link></p>
           </>}
         </div>

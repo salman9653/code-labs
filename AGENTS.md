@@ -11,8 +11,12 @@
 
 ## Structure
 - `src/app`: routes, layouts, route handlers and route-specific UI. Keep handlers thin.
-- Use the Next.js route groups `(landing)` for public landing and discovery pages, `(auth)` for sign-in, sign-up, invitations and account security, and `(dashboard)` for workspace dashboards. Group names stay out of URLs. Preserve existing URLs when moving routes.
+- Use the Next.js route groups `(landing)` for public landing and discovery pages, `(auth)` for login, signup, invite and join pages, `(account)` for account settings and security, and `(dashboard)` for workspace dashboards. Group names stay out of URLs. Preserve existing URLs when moving routes.
 - Keep global styles, providers and document markup in `src/app/layout.tsx`. Give each group a shared `layout.tsx` for its page frame, and use nested layouts for dashboard role navigation. Put reusable UI in `src/components` and cross-route feature logic in `src/features`. Keep access checks close to protected data and server actions.
+- Place HTTP Route Handlers in `src/app/api/<domain>`. Auth forms and authenticator requests use `src/app/api/auth`. Validate the origin of browser form posts, verify the session and permission in protected operations, and use a 303 redirect after a form POST.
+- Keep issued auth links working when files move. The existing `/auth/callback` URL rewrites to `/api/auth/callback`, and `/onboarding` redirects to `/signup`. Change Supabase redirect settings before changing the callback URL sent to Supabase.
+- Use the role-scoped `/invite/[id]` flow for teachers, school staff and guardian-issued student invitations. Reuse the shared invitation flow when adding supported roles.
+- Keep reusable auth UI in `src/components/auth` and server-only auth operations in domain-specific `actions.ts` files under `src/features/auth`. Route Handlers call these operations directly. School workspace creation belongs to the school API. Keep other existing Server Actions close to their features and share domain logic when a Route Handler also needs it.
 - `src/components/ui`: shared reusable primitives and adopted library components. Keep custom wrappers/compositions outside library-owned primitives where practical.
 - `src/components/landing`: landing-page sections and components. Place dashboard-specific components in `src/components/dashboard` when that feature is built; use similar page/domain folders for other areas. Promote components to shared locations when genuinely reused across areas.
 - `src/features/<domain>`: domain-specific components, validation, server operations and types as the application grows. Avoid speculative empty folders.

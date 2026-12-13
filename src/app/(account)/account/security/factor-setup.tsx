@@ -2,17 +2,29 @@
 
 import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
-import { beginTotp, verifyTotp, type FactorState } from './actions';
+import type { FactorState } from '@/features/auth/mfa-actions';
+import { authApi } from '@/features/auth/paths';
+
+async function enrollAuthenticator(_state: FactorState, form: FormData): Promise<FactorState> {
+  try {
+    const response = await fetch(authApi.enrollAuthenticator, { method: 'POST', body: form });
+    if (response.ok || response.status === 401) return await response.json() as FactorState;
+  } catch {
+    // Keep the current setup visible if the request fails.
+  }
+  return { error: 'Could not start authenticator setup.' };
+}
 
 export function FactorSetup({ next, factors, pendingFactorId }: { next: string; factors: { id: string; name: string }[]; pendingFactorId?: string }) {
-  const [state, enroll, pending] = useActionState<FactorState, FormData>(beginTotp, {});
+  const [state, enroll, pending] = useActionState<FactorState, FormData>(enrollAuthenticator, {});
   if (!factors.length && !pendingFactorId && !state.factor) return <form action={enroll} className="space-y-3">
     {state.error && <p role="alert">{state.error}</p>}
     <Button type="submit" disabled={pending}>{pending ? 'Starting…' : 'Set up authenticator'}</Button>
   </form>;
   return <div className="grid gap-4">
     {state.error && <p role="alert">{state.error}</p>}
-    <form action={verifyTotp.bind(null, next)} className="grid gap-4">
+    <form method="post" action={authApi.verifyAuthenticator} className="grid gap-4">
+      <input type="hidden" name="next" value={next} />
       {state.factor ? <>
         {/* eslint-disable-next-line @next/next/no-img-element -- Supabase returns an ephemeral QR data URI. */}
         <img src={state.factor.image} width={180} height={180} alt="Scan with your authenticator app" />

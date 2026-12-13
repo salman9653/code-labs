@@ -6,9 +6,8 @@ import { Button } from '@/components/ui/button';
 import styles from '@/components/auth/auth-page.module.css';
 import { createClient } from '@/lib/supabase/server';
 import { getSignupState } from '@/lib/supabase/signup-flow';
-import { resumeSignup, signOut } from '@/features/auth/actions';
+import { authApi } from '@/features/auth/paths';
 import { safeReturn } from '@/lib/auth-return';
-import '../onboarding/onboarding.css';
 
 export const metadata: Metadata = { title: 'Sign up | Code Labs' };
 export const instant = false;
@@ -38,7 +37,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
     return <AuthPage mode="signup" partner={partner ?? undefined} signupPanel={{
       title: 'Could not load your account.',
       description: 'Refresh the page to try again.',
-      content: <form action={signOut}><Button type="submit" variant="outline">Log out</Button></form>,
+      content: <form method="post" action={authApi.logout}><Button type="submit" variant="outline">Log out</Button></form>,
     }} />;
   }
   const signup = await getSignupState(client, verified.claims.session_id);
@@ -47,8 +46,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       title: 'Finish signing up.',
       description: 'You are signed in. Continue to complete your profile.',
       content: <div className="grid gap-3">
-        <form action={resumeSignup}><Button type="submit">Continue signup</Button></form>
-        <form action={signOut}><Button type="submit" variant="outline">Log out</Button></form>
+        <form method="post" action={authApi.resumeSignup}><Button type="submit">Continue signup</Button></form>
+        <form method="post" action={authApi.logout}><Button type="submit" variant="outline">Log out</Button></form>
       </div>,
     }} />;
   }

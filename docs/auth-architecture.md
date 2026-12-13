@@ -4,17 +4,17 @@
 
 ## User journey
 
-1. A parent or student signs up with email/password or Google. Supabase Auth owns the identity, credentials, verification and session.
+1. A parent signs up with email/password or Google. Students use a guardian-issued invitation to activate a login linked to their learner record. Supabase Auth owns the identity, credentials, verification and session.
 2. Email sign-up may require email confirmation. The app must resume onboarding after the confirmation link; it must not treat an unconfirmed response without a session as signed in. Google returns through a PKCE callback.
 3. After email/password sign-up or a successful Google sign-in for an account without a profile, the form on the right side of `/signup` switches to profile setup. A short-lived cookie tied to the verified session tracks this step. A Google account with a completed profile goes straight to `/dashboard`. The old `/onboarding` URL redirects to sign-up. An unfinished email/password account can sign in and submit **Continue signup** to resume.
-4. The user chooses Parent or Student. During Google onboarding, the server reads the name from the linked Google identity and saves it in `profiles.display_name`. Email/password users enter their name, as do Google users when their identity has no usable name. Students select a class and can skip the phone number. Parents provide a phone number with country code. The form saves the profile and any student record in one transaction. A repeated submission leaves the existing profile intact.
+4. Parent onboarding saves the display name and a phone number with country code. During Google onboarding, the server reads the name from the linked Google identity when available. A repeated submission leaves the existing profile intact.
 5. Completed accounts go to `/dashboard`. The server verifies the identity and checks the current Code Labs staff membership before showing teacher management. The profile role still guides onboarding and account labels.
 
 ## What an administrator can access
 
-The migration gives existing legacy administrators a `school_admin` membership in the first-party Code Labs organization. The current teacher directory belongs to that organization. A school admin elsewhere can read staff memberships only in the school they manage. Platform access is a separate grant.
+The migration gives existing legacy administrators a `school_admin` membership in the first-party Code Labs organization. School administrators can read staff memberships and manage invitations for the organizations they administer. Platform access is a separate grant.
 
-The dashboard, teacher actions, and teacher table policies use the same database permission. A revoked membership stops passing that check immediately even if the user is still signed in. The legacy profile role remains available for the old onboarding and invitation flows.
+Staff authorization uses active organization memberships. A revoked membership stops passing that check immediately even if the user is still signed in. Legacy teacher records still enforce the session checks for existing teachers.
 
 ### First platform administrator
 
@@ -46,21 +46,17 @@ Supabase manages `auth.users` and password records. Application code must not st
 | `phone_number` | Contact number in international format. Optional for students and required for other roles. Unverified. |
 | `created_at` | Creation timestamp |
 
-The migrations enforce role, name and phone-format constraints in Postgres. Row Level Security lets users read their own profile, lets an authorized Code Labs admin read records linked to the legacy teacher directory, and limits ordinary profile inserts to the signed-in user's own parent or student role. The authenticated role has no profile UPDATE privilege. Teacher provisioning runs through the server-side invitation flow.
+The migrations enforce role, name and phone-format constraints in Postgres. Row Level Security lets users read their own profile, lets an authorized Code Labs admin read records linked to the legacy teacher directory, and limits ordinary profile inserts to the signed-in user's own parent role. The authenticated role has no profile UPDATE privilege. Teacher and student provisioning use scoped invitations.
 
-### Teacher invitations
+### Staff invitations
 
-- **Add teacher** inserts one row in `public.teachers`. Row Level Security restricts this legacy directory to administrators of the Code Labs organization. The row has a unique lowercase email, a stable ID, the admin who added it, a creation date, and pending name and phone. Saving a teacher record sends no email.
-- **Invite** checks that membership again and asks Supabase Auth to generate an invitation link. Supabase creates an unconfirmed Auth user. The teacher row records the Auth user ID and link creation time. An email that already has a confirmed login requires separate account review.
-- **Share teacher invitation** lets the administrator copy the link, open WhatsApp or an email draft, or use the device share menu when available. The link is a one-time credential for the invited account. Share it privately with the intended teacher. Supabase does not send an email for this flow.
-- **Accept invitation** verifies Supabase's one-time token. The teacher chooses a password in the linked session, and the server revokes the account's other sessions. A database transaction creates the `teacher` profile, links it to the existing teacher row, and clears the pending name and phone. Postgres allows the activation session and later sessions to read that teacher profile. The invite email stays on the teacher row and the credential stays with Supabase Auth.
+1. Open **Teachers and staff** from the school dashboard. Code Labs staff administrators use the same section in their workspace.
+2. Enter the recipient’s email and choose an allowed role. The dashboard creates a shareable `/invite/[id]` link.
+3. The recipient opens the link, signs in or creates an account, and verifies the invited email. Acceptance grants the role stored on the invitation for that organization. The link is single use and expires.
 
-#### Enable invitation links
+Issue a replacement in **Teachers and staff** for an unaccepted legacy invite. Existing teachers can continue to sign in. The retirement migration removes legacy invitation permissions while retaining teacher records and their session policies.
 
-1. In Supabase **Project Settings → API Keys**, get a secret key for Code Labs. Add it as `SUPABASE_SECRET_KEY` in `.env.local` for development or in the deployment's server environment. Restart Code Labs after saving the environment variable. Keep the value out of chat, source control, and public environment variables.
-2. Use `NEXT_PUBLIC_APP_URL` to choose the origin for generated links. For local testing, open the shared link on the machine running Code Labs. For external teachers, configure a deployed URL they can reach and add its `/auth/teacher-invite` URL in Supabase **Authentication → URL Configuration**.
-3. Add a test teacher with an email you control that has no confirmed Auth user in Code Labs. Click **Invite**, copy the link, and open it in a separate browser profile. Accept the link and set a password. The row should change from **Link created** to **Setting up** to **Active**. The teacher can then sign in from `/login`. Creating a replacement link invalidates the previous link.
-
+### Learner records
 `public.students` holds learner-specific details. Each row has a stable UUID, a required `class`, a creation timestamp and two optional foreign keys to `public.profiles.id`. The row must have at least one of the two links.
 
 | Learner | `profile_id` | `parent_profile_id` |
@@ -71,7 +67,7 @@ The migrations enforce role, name and phone-format constraints in Postgres. Row 
 
 The unique `profile_id` permits one learner row per login. Parent-managed rows require a learner `display_name`. Independent students can use their profile name. Deleting an account with a linked learner requires resolving the link or learner record first.
 
-Row Level Security lets students read their own learner record and active guardians read their linked children's records. `learner_guardians` is the source of truth for guardian access. The migration copies existing parent links there. The legacy `parent_profile_id` field still accepts a parent's own ID on insert and creates the corresponding guardian record. Direct student signup still creates its profile and learner together. The guardian invitation flow will add student logins to existing learners in a later milestone.
+Row Level Security lets students read their own learner record and active guardians read their linked children's records. `learner_guardians` is the source of truth for guardian access. The migration copies existing parent links there. The legacy `parent_profile_id` field still accepts a parent's own ID on insert and creates the corresponding guardian record. A guardian invitation attaches a student login to an existing learner record after email verification.
 
 ## Safeguards and open decisions
 

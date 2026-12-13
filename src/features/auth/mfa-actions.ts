@@ -1,13 +1,14 @@
-'use server';
+import 'server-only';
 
-import { redirect } from 'next/navigation';
-import { requireIdentity } from '@/features/workspaces/server';
-import { safeReturn } from '@/lib/auth-return';
+import { getIdentity } from '@/features/workspaces/server';
+import { authPath, safeReturn } from '@/lib/auth-return';
 
 export type FactorState = { error?: string; factor?: { id: string; image: string; secret: string } };
 
-export async function beginTotp(_state: FactorState, form: FormData): Promise<FactorState> {
-  const { client } = await requireIdentity('/account/security');
+export async function beginTotp(form: FormData): Promise<FactorState | null> {
+  const identity = await getIdentity();
+  if (!identity) return null;
+  const { client } = identity;
   const restart = form.get('restart');
   if (restart) {
     const { data: factors, error: listError } = await client.auth.mfa.listFactors();
@@ -22,12 +23,14 @@ export async function beginTotp(_state: FactorState, form: FormData): Promise<Fa
   return { factor: { id: data.id, image: data.totp.qr_code, secret: data.totp.secret } };
 }
 
-export async function verifyTotp(next: string, form: FormData) {
+export async function verifyTotp(form: FormData) {
   const ref = String(form.get('factor') ?? '');
   const code = String(form.get('code') ?? '');
-  const { client } = await requireIdentity('/account/security');
-  if (!/^[0-9a-f-]{36}$/i.test(ref) || !/^\d{6}$/.test(code)) redirect('/account/security?error=code');
+  const identity = await getIdentity();
+  if (!identity) return authPath('/login', '/account/security');
+  const { client } = identity;
+  if (!/^[0-9a-f-]{36}$/i.test(ref) || !/^\d{6}$/.test(code)) return '/account/security?error=code';
   const { error } = await client.auth.mfa.challengeAndVerify({ factorId: ref, code });
-  if (error) redirect('/account/security?error=code');
-  redirect(safeReturn(next) ?? '/dashboard');
+  if (error) return '/account/security?error=code';
+  return safeReturn(form.get('next')) ?? '/dashboard';
 }

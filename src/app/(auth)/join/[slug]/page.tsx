@@ -3,9 +3,9 @@ import { notFound } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { authPath } from '@/lib/auth-return';
 import { createClient } from '@/lib/supabase/server';
-import { acceptWorkspaceLink } from '@/features/workspaces/actions';
+import { authApi } from '@/features/auth/paths';
 import { Choice, Notices, Section, type Messages } from '@/features/workspaces/forms';
-import { MailboxForm } from '@/features/workspaces/mailbox-form';
+import { MailboxContextFields, MailboxForm } from '@/features/workspaces/mailbox-form';
 import { PublicFrame } from '@/features/workspaces/public-frame';
 import { getIdentity, readData, type Learner, type Organization } from '@/features/workspaces/server';
 
@@ -32,8 +32,9 @@ export default async function JoinSchool({ params, searchParams }: { params: Pro
       {!identity && <Button asChild variant="outline"><Link href={authPath('/login', path)}>Log in</Link></Button>}
     </div> : <>
       {claims.length > 0 ? <Section title="Connect a learner">
-        {claims.map(claim => <form key={claim.id} action={acceptWorkspaceLink.bind(null, 'school', school.id, path)}
+        {claims.map(claim => <form key={claim.id} method="post" action={authApi.connectSchoolLearner}
           className="grid gap-3 rounded-xl border border-border p-4">
+          <MailboxContextFields kind="school" target={school.id} path={path} />
           <p className="font-bold">{claim.name} · {claim.grade}</p>
           <input type="hidden" name="record_id" value={claim.id} />
           <Choice label="Learner profile" name="existing_learner"><option value="">Add as a new learner</option>

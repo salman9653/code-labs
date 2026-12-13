@@ -3,15 +3,12 @@ import { ThemeSelector } from '@/app/theme-selector';
 import { ProfileMenu } from '@/components/account/profile-menu';
 import { Brand } from '@/components/landing/brand';
 import { dashboardLinks, type DashboardScope } from '@/features/workspaces/navigation';
-import { getWorkspace, readData } from '@/features/workspaces/server';
+import { getWorkspace } from '@/features/workspaces/server';
 import { DashboardMobileMenu, DashboardNavigation } from './dashboard-navigation';
 
 export async function DashboardShell({ children, scope }: { children: ReactNode; scope: DashboardScope }) {
-  const { profile, claims, memberships, client } = await getWorkspace();
-  const canManageTeachers = scope.role === 'school'
-    && memberships.some(m => m.role === 'school_admin' && m.organization.kind === 'first_party')
-    && await readData<boolean>(client.rpc('can_manage_first_party_teachers'), false);
-  const links = dashboardLinks(scope, memberships, canManageTeachers);
+  const { profile, claims, memberships } = await getWorkspace();
+  const links = dashboardLinks(scope, memberships);
   const homeHref = links[0]?.href ?? '/dashboard';
   const email = typeof claims.email === 'string' ? claims.email : '';
   const name = profile?.display_name.trim() || email.split('@')[0] || 'Your account';

@@ -21,7 +21,7 @@ test('dashboard entry uses assigned workspace roles before the base profile', ()
 });
 
 test('dashboard links are scoped to their workspace and have icons', () => {
-  const links = scope => dashboardLinks(scope, [schoolAdmin, teacher], false);
+  const links = scope => dashboardLinks(scope, [schoolAdmin, teacher]);
   assert.deepEqual(links({ role: 'platform' }), [
     { href: dashboardPaths.platform, label: 'Platform admin', icon: 'platform' },
   ]);
@@ -29,7 +29,7 @@ test('dashboard links are scoped to their workspace and have icons', () => {
   assert.deepEqual(links({ role: 'school' }).map(link => link.href), ['/dashboard/schools/oak']);
   assert.deepEqual(dashboardLinks({ role: 'school' }, [
     { role: 'school_admin', organization: { id: 'code-labs', slug: 'code-labs', name: 'Code Labs', kind: 'first_party' } },
-  ], true).map(link => link.href), ['/dashboard/schools/code-labs', dashboardPaths.teachers]);
+  ]).map(link => link.href), ['/dashboard/schools/code-labs']);
   assert.deepEqual(links({ role: 'family', schools: [school] }).map(link => [link.href, link.icon]), [
     [dashboardPaths.family, 'overview'],
     [dashboardPaths.explore, 'explore'],

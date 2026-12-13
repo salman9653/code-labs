@@ -9,10 +9,12 @@ const guardian = fixtureId(304);
 const outsider = fixtureId(305);
 const teacher = fixtureId(306);
 const child = fixtureId(307);
+const codeLabsTeacher = fixtureId(308);
 const platformSession = fixtureId(311);
 const guardianSession = fixtureId(314);
 const teacherSession = fixtureId(316);
 const childSession = fixtureId(317);
+const codeLabsTeacherSession = fixtureId(318);
 const codeProof = 'a'.repeat(64);
 const testPrice = 100_000;
 const now = Date.now();
@@ -24,10 +26,10 @@ test('two-school pilot from signup through simulated checkout and protected clas
   t.after(() => db.close());
   await applyMigrations(db, '', 'z');
   await db.query('insert into auth.users select unnest($1::uuid[]),now()',
-    [[operator,greenOwner,oakOwner,guardian,outsider,teacher,child]]);
+    [[operator,greenOwner,oakOwner,guardian,outsider,teacher,child,codeLabsTeacher]]);
   await db.query(`insert into auth.sessions(id,user_id,created_at) values
-    ($1,$2,now()),($3,$4,now()),($5,$6,now()),($7,$8,now())`,
-  [platformSession,operator,guardianSession,guardian,teacherSession,teacher,childSession,child]);
+    ($1,$2,now()),($3,$4,now()),($5,$6,now()),($7,$8,now()),($9,$10,now())`,
+  [platformSession,operator,guardianSession,guardian,teacherSession,teacher,childSession,child,codeLabsTeacherSession,codeLabsTeacher]);
   await db.query(`insert into public.profiles(id,display_name,role,phone_number)
     select unnest($1::uuid[]),'Synthetic guardian','parent','+919876543210'`, [[operator,guardian,outsider]]);
   await db.query("insert into auth.mfa_factors values($1,'verified')",[operator]);
@@ -79,6 +81,21 @@ test('two-school pilot from signup through simulated checkout and protected clas
     await db.exec('update private.pilot_settings set simulated_checkout=true');
     assert.equal(await buy(),await buy());
     assert.equal((await query('select order_id from public.organization_subscription_periods')).length,1);
+  });
+
+  await t.test('Code Labs uses the same verified staff invitation as a school', async () => {
+    const codeLabs = await get("select id as value from public.organizations where kind='first_party'");
+    await db.query(`insert into public.organization_memberships(organization_id,profile_id,role)
+      values ($1,$2,'school_admin')`, [codeLabs,operator]);
+    const email = 'code-labs-teacher@example.test';
+    const invite = await asPlatform(() => call('school','invite_staff',{organization_id:codeLabs,role:'teacher',email}));
+    assert.equal(await serviceMail('issue',codeLabsTeacher,codeLabsTeacherSession,'invite',invite,email),true);
+    assert.equal(await serviceMail('verify',codeLabsTeacher,codeLabsTeacherSession,'invite',invite,email),true);
+    await asAccount(db,codeLabsTeacher,async () => {
+      assert.equal(await get("select public.accept_workspace_link('invite',$1,null,null,'Synthetic teacher') as value",[invite]),codeLabs);
+      assert.deepEqual(await query('select organization_id, role from public.organization_memberships'),
+        [{ organization_id:codeLabs, role:'teacher' }]);
+    },{sessionId:codeLabsTeacherSession});
   });
 
   await t.test('staff invitation and roster link require proof of mailbox control', async () => {

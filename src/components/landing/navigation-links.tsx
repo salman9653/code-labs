@@ -2,11 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { siteLinks } from './site-links';
 
-export function NavigationLinks({ pathname }: { pathname?: string }) {
+const siteLinks = [
+  { href: '/explore', label: 'Explore courses' },
+  { href: '/parents', label: 'For parents' },
+  { href: '/schools', label: 'For schools' },
+] as const;
+
+export function NavigationLinks({ pathname, className }: { pathname?: string; className?: string }) {
   return siteLinks.map(({ href, label }) => (
-    <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}
+    <Link key={href} className={className} href={href} aria-current={pathname === href ? 'page' : undefined}
       onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>
       {label}
     </Link>

@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test';
 import { applyMigrations, asAccount, fixtureId, makeTestDatabase } from './supabase-fixture.mjs';
 
 const foundation = '20261209182731_create_organization_foundation.sql';
+const retirement = '20261213190000_retire_legacy_teacher_invitations.sql';
 const legacyAdmin = fixtureId(1);
 const greenfieldAdmin = fixtureId(2);
 const oakAdmin = fixtureId(3);
@@ -47,7 +48,7 @@ before(async () => {
   await db.query(`insert into public.students (id, class, display_name, parent_profile_id)
     values ($1, 'Class 3', 'Synthetic learner', $2)`, [learner, parent]);
 
-  await applyMigrations(db, foundation, foundation);
+  await applyMigrations(db, foundation, retirement);
 
   await db.query(`insert into public.organizations (id, slug, name, kind, status)
     values ($1, 'greenfield', 'Greenfield', 'school', 'active'), ($2, 'oak-school', 'Oak', 'school', 'draft')`,
@@ -82,6 +83,8 @@ test('legacy admin grants are restricted to Code Labs and take effect immediatel
     assert.deepEqual(await rows('select slug from public.organizations'), [{ slug: 'code-labs' }]);
     assert.deepEqual(await rows('select can_manage_first_party_teachers() as allowed'), [{ allowed: true }]);
     assert.deepEqual(await rows('select email from public.teachers'), [{ email: 'teacher@example.test' }]);
+    await assert.rejects(db.query(`insert into public.teachers (email, pending_display_name, pending_phone_number)
+      values ('old-invite@example.test', 'Synthetic teacher', '+919876543210')`), { code: '42501' });
     assert.deepEqual(await rows('select profile_id from public.platform_admins'), []);
   });
 
@@ -105,7 +108,7 @@ test('legacy teacher activation still rejects sessions issued before activation'
   }, { sessionId: activeTeacherSession });
 });
 
-test('accepting an outstanding Code Labs invite creates the scoped teacher membership', async () => {
+test('a pending legacy invitation cannot activate a teacher after retirement', async () => {
   await db.query('insert into auth.users values ($1, now())', [newTeacher]);
   await db.query('insert into auth.sessions (id, user_id, created_at) values ($1, $2, now())',
     [newTeacherSession, newTeacher]);
@@ -116,18 +119,19 @@ test('accepting an outstanding Code Labs invite creates the scoped teacher membe
   [newTeacher, newTeacherSession]);
   await db.exec('set role service_role');
   try {
-    assert.deepEqual(await rows('select public.activate_teacher($1, $2) as activated', [newTeacher, newTeacherSession]),
-      [{ activated: true }]);
+    await assert.rejects(db.query('select public.record_teacher_invite_acceptance($1, $2, $3)',
+      ['pending@example.test', newTeacher, newTeacherSession]), { code: '42501' });
+    await assert.rejects(db.query('select public.activate_teacher($1, $2)', [newTeacher, newTeacherSession]), { code: '42501' });
   } finally {
     await db.exec('reset role');
   }
   await asAccount(db, newTeacher, async () => {
-    assert.deepEqual(await rows('select slug from public.organizations'), [{ slug: 'code-labs' }]);
-    assert.deepEqual(await rows('select role from public.organization_memberships'), [{ role: 'teacher' }]);
+    assert.deepEqual(await rows('select slug from public.organizations'), []);
+    assert.deepEqual(await rows('select role from public.organization_memberships'), []);
   }, { sessionId: newTeacherSession });
 });
 
-test('existing guardian links, parent-managed inserts and direct student signup remain scoped', async () => {
+test('guardian access stays scoped and direct student signup requires an invitation', async () => {
   await asAccount(db, otherParent, async () => {
     assert.deepEqual(await rows('select id from public.students'), []);
     assert.deepEqual(await rows('select learner_id from public.learner_guardians'), []);
@@ -143,8 +147,9 @@ test('existing guardian links, parent-managed inserts and direct student signup 
     assert.deepEqual(await rows('select id from public.students where id = $1', [learner]), []);
   });
   await asAccount(db, newStudent, async () => {
-    await db.query("select public.complete_signup_profile('student', 'New learner', null, 'Class 6')");
-    assert.deepEqual(await rows('select class from public.students'), [{ class: 'Class 6' }]);
+    await assert.rejects(db.query("select public.complete_signup_profile('student', 'New learner', null, 'Class 6')"),
+      { code: '42501' });
+    assert.deepEqual(await rows('select class from public.students'), []);
   });
 });
 

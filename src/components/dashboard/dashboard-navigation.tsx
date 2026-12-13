@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Compass, GraduationCap, LayoutDashboard, Menu, Presentation, School, ShieldCheck, X } from 'lucide-react';
+import { Compass, LayoutDashboard, Menu, Presentation, School, ShieldCheck, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { Brand } from '@/components/landing/brand';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,6 @@ type DashboardNavigationProps = { links: DashboardLink[] };
 
 const icons = {
   overview: LayoutDashboard,
-  teachers: GraduationCap,
   platform: ShieldCheck,
   school: School,
   teaching: Presentation,

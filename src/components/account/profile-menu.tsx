@@ -1,20 +1,22 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, LayoutDashboard, LogOut, Settings } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
-import { signOut } from '@/features/auth/actions';
+import { authApi } from '@/features/auth/paths';
 import styles from './profile-menu.module.css';
 
 export function ProfileMenu({ name, email, variant = 'header' }: { name: string; email: string; variant?: 'header' | 'sidebar' }) {
   const sidebar = variant === 'sidebar';
-  const [signingOut, startTransition] = useTransition();
+  const [signingOut, setSigningOut] = useState(false);
+  const signOutForm = useRef<HTMLFormElement>(null);
   const initials = name.trim().split(/\s+/).slice(0, 2)
     .map((word) => Array.from(word)[0]).join('').toLocaleUpperCase();
 
   return (
     <DropdownMenu.Root modal={false}>
+      <form ref={signOutForm} method="post" action={authApi.logout} hidden />
       <DropdownMenu.Trigger className={sidebar ? `${styles.trigger} ${styles.sidebarTrigger}` : styles.trigger} aria-label={`Account menu for ${name}`}>
         <span className={styles.avatar} aria-hidden="true">{initials}</span>
         <span className={styles.triggerIdentity}>
@@ -45,7 +47,8 @@ export function ProfileMenu({ name, email, variant = 'header' }: { name: string;
             className={styles.item}
             onSelect={(event) => {
               event.preventDefault();
-              startTransition(async () => { await signOut(); });
+              setSigningOut(true);
+              signOutForm.current?.requestSubmit();
             }}
           >
             <LogOut aria-hidden="true" />
